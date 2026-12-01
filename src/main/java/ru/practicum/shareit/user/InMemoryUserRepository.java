@@ -31,12 +31,18 @@ public class InMemoryUserRepository implements UserRepository {
 
     @Override
     public boolean existsByEmail(String email) {
+        if (email == null) {
+            return false;
+        }
         return users.values().stream()
                 .anyMatch(user -> user.getEmail().equalsIgnoreCase(email));
     }
 
     @Override
     public boolean existsByEmailAndIdNot(String email, Long id) {
+        if (email == null) {
+            return false;
+        }
         return users.values().stream()
                 .anyMatch(user -> user.getEmail().equalsIgnoreCase(email)
                         && !user.getId().equals(id));

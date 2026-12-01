@@ -2,6 +2,7 @@ package ru.practicum.shareit.user;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import ru.practicum.shareit.exception.BadRequestException;
 import ru.practicum.shareit.exception.ConflictException;
 import ru.practicum.shareit.exception.NotFoundException;
 import ru.practicum.shareit.user.dto.UserDto;
@@ -17,6 +18,18 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserDto create(UserDto dto) {
+        // Проверка обязательных полей
+        if (dto.getName() == null || dto.getName().isBlank()) {
+            throw new BadRequestException("Имя не может быть пустым");
+        }
+        if (dto.getEmail() == null || dto.getEmail().isBlank()) {
+            throw new BadRequestException("Email не может быть пустым");
+        }
+        // Простая проверка формата email
+        if (!dto.getEmail().contains("@")) {
+            throw new BadRequestException("Email должен содержать @");
+        }
+        // Проверка дубликата email
         if (userRepository.existsByEmail(dto.getEmail())) {
             // учтите, что два пользователя не могут иметь одинаковый адрес электронной почты
             throw new ConflictException("Пользователь с email: " + dto.getEmail() + " уже существует");
@@ -32,10 +45,19 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new NotFoundException("Пользователь c ID: " + userId + " не найден"));
 
         if (dto.getName() != null) {
+            if (dto.getName().isBlank()) {
+                throw new BadRequestException("Имя не может быть пустым");
+            }
             user.setName(dto.getName());
         }
 
         if (dto.getEmail() != null) {
+            if (dto.getEmail().isBlank()) {
+                throw new BadRequestException("Email не может быть пустым");
+            }
+            if (!dto.getEmail().contains("@")) {
+                throw new BadRequestException("Email должен содержать @");
+            }
             if (userRepository.existsByEmailAndIdNot(dto.getEmail(), userId)) {
                 // учтите, что два пользователя не могут иметь одинаковый адрес электронной почты
                 throw new ConflictException("Пользователь с email: " + dto.getEmail() + " уже существует");

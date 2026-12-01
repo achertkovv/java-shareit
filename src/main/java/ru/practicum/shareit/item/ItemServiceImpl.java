@@ -25,6 +25,12 @@ public class ItemServiceImpl implements ItemService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new NotFoundException("Пользователь c ID: " + ownerId + " не найден"));
 
+        if (dto.getName() == null || dto.getName().isBlank()) {
+            throw new BadRequestException("Название не может быть пустым");
+        }
+        if (dto.getDescription() == null || dto.getDescription().isBlank()) {
+            throw new BadRequestException("Описание не может быть пустым");
+        }
         if (dto.getAvailable() == null) {
             throw new BadRequestException("Поле 'available' необходимо заполнить");
         }
@@ -45,9 +51,15 @@ public class ItemServiceImpl implements ItemService {
         }
 
         if (dto.getName() != null) {
+            if (dto.getName().isBlank()) {
+                throw new BadRequestException("Название не может быть пустым");
+            }
             item.setName(dto.getName());
         }
         if (dto.getDescription() != null) {
+            if (dto.getDescription().isBlank()) {
+                throw new BadRequestException("Описание не может быть пустым");
+            }
             item.setDescription(dto.getDescription());
         }
         if (dto.getAvailable() != null) {
