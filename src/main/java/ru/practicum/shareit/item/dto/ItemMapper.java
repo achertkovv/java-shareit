@@ -11,17 +11,15 @@ public final class ItemMapper {
                 item.getId(),
                 item.getName(),
                 item.getDescription(),
-                item.isAvailable(),
-                item.getOwner() != null ? item.getOwner().getId() : null,
-                item.getRequest() != null ? item.getRequest().getId() : null
+                item.isAvailable()
         );
     }
 
-    public static Item toItem(ItemDto dto) {
+    public static Item toItem(UpdateItemDto dto) {
         Item item = new Item();
         item.setName(dto.getName());
         item.setDescription(dto.getDescription());
-        item.setAvailable(Boolean.TRUE.equals(dto.getAvailable()));
+        item.setAvailable(dto.getAvailable()); // null = не менять
         return item;
     }
 }
