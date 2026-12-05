@@ -2,7 +2,6 @@ package ru.practicum.shareit.item;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ru.practicum.shareit.exception.BadRequestException;
 import ru.practicum.shareit.exception.ForbiddenException;
 import ru.practicum.shareit.exception.NotFoundException;
 import ru.practicum.shareit.item.dto.ItemDto;
@@ -26,16 +25,6 @@ public class ItemServiceImpl implements ItemService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new NotFoundException("Пользователь c ID: " + ownerId + " не найден"));
 
-        if (dto.getName() == null || dto.getName().isBlank()) {
-            throw new BadRequestException("Название не может быть пустым");
-        }
-        if (dto.getDescription() == null || dto.getDescription().isBlank()) {
-            throw new BadRequestException("Описание не может быть пустым");
-        }
-        if (dto.getAvailable() == null) {
-            throw new BadRequestException("Поле 'available' необходимо заполнить");
-        }
-
         Item item = ItemMapper.toItem(dto);
         item.setOwner(owner);
 
@@ -45,22 +34,16 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public ItemDto update(Long ownerId, Long itemId, UpdateItemDto dto) {
         Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new NotFoundException("Item не найден: " + itemId));
+                .orElseThrow(() -> new NotFoundException("Вещь с ID: " + itemId + " не найдена"));
 
         if (!item.getOwner().getId().equals(ownerId)) {
-            throw new ForbiddenException("Только владелец может редактировать item");
+            throw new ForbiddenException("Только владелец может редактировать вещь");
         }
 
         if (dto.getName() != null) {
-            if (dto.getName().isBlank()) {
-                throw new BadRequestException("Название не может быть пустым");
-            }
             item.setName(dto.getName());
         }
         if (dto.getDescription() != null) {
-            if (dto.getDescription().isBlank()) {
-                throw new BadRequestException("Описание не может быть пустым");
-            }
             item.setDescription(dto.getDescription());
         }
         if (dto.getAvailable() != null) {
@@ -73,7 +56,7 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public ItemDto getById(Long itemId) {
         Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new NotFoundException("Item не найден: " + itemId));
+                .orElseThrow(() -> new NotFoundException("Вещь с ID: " + itemId + " не найдена"));
         return ItemMapper.toItemDto(item);
     }
 

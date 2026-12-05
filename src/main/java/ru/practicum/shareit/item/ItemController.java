@@ -1,5 +1,6 @@
 package ru.practicum.shareit.item;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class ItemController {
     @ResponseStatus(HttpStatus.CREATED)
     public ItemDto create(
             @RequestHeader(USER_ID_HEADER) Long userId,
-            @RequestBody UpdateItemDto dto
+            @Valid @RequestBody UpdateItemDto dto
     ) {
         return itemService.create(userId, dto);
     }
