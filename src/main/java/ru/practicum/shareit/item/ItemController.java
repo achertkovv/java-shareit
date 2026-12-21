@@ -1,12 +1,52 @@
 package ru.practicum.shareit.item;
 
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import ru.practicum.shareit.item.dto.ItemDto;
+import ru.practicum.shareit.item.dto.UpdateItemDto;
 
-/**
- * TODO Sprint add-controllers.
- */
+import java.util.List;
+
 @RestController
 @RequestMapping("/items")
+@RequiredArgsConstructor
 public class ItemController {
+    private static final String USER_ID_HEADER = "X-Sharer-User-Id";
+
+    private final ItemService itemService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ItemDto create(
+            @RequestHeader(USER_ID_HEADER) Long userId,
+            @Valid @RequestBody UpdateItemDto dto
+    ) {
+        return itemService.create(userId, dto);
+    }
+
+    @PatchMapping("/{itemId}")
+    public ItemDto update(
+            @RequestHeader(USER_ID_HEADER) Long userId,
+            @PathVariable Long itemId,
+            @RequestBody UpdateItemDto dto
+    ) {
+        return itemService.update(userId, itemId, dto);
+    }
+
+    @GetMapping("/{itemId}")
+    public ItemDto getById(@PathVariable Long itemId) {
+        return itemService.getById(itemId);
+    }
+
+    @GetMapping
+    public List<ItemDto> getOwnerItems(@RequestHeader(USER_ID_HEADER) Long userId) {
+        return itemService.getOwnerItems(userId);
+    }
+
+    @GetMapping("/search")
+    public List<ItemDto> search(@RequestParam String text) {
+        return itemService.search(text);
+    }
 }
