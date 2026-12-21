@@ -14,7 +14,7 @@ public final class UserMapper {
         );
     }
 
-    public static User toUser(UserDto dto) {
+    public static User toUserForCreate(NewUserDto dto) {
         User user = new User();
         user.setName(dto.getName());
         user.setEmail(dto.getEmail());
