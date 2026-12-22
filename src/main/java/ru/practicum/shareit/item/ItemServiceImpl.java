@@ -2,8 +2,10 @@ package ru.practicum.shareit.item;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.shareit.booking.Booking;
 import ru.practicum.shareit.booking.BookingRepository;
+import ru.practicum.shareit.booking.BookingStatus;
 import ru.practicum.shareit.booking.dto.BookingShortDto;
 import ru.practicum.shareit.exception.BadRequestException;
 import ru.practicum.shareit.exception.ForbiddenException;
@@ -22,6 +24,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ItemServiceImpl implements ItemService {
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
@@ -35,19 +38,38 @@ public class ItemServiceImpl implements ItemService {
         }
 
         List<Item> items = itemRepository.findByOwnerId(ownerId);
-        LocalDateTime now = LocalDateTime.now();
+        if (items.isEmpty()) {
+            return List.of();
+        }
 
-        Map<Long, List<Booking>> byItem = bookingRepository
+        LocalDateTime now = LocalDateTime.now();
+        List<Long> itemIds = items.stream()
+                .map(Item::getId)
+                .toList();
+
+        Map<Long, List<Booking>> bookingsByItem = bookingRepository
                 .findApprovedByOwnerId(ownerId).stream()
                 .collect(Collectors.groupingBy(b -> b.getItem().getId()));
 
+        Map<Long, List<Comment>> commentsByItem = commentRepository
+                .findAllByItemIdsWithAuthors(itemIds).stream()
+                .collect(Collectors.groupingBy(c -> c.getItem().getId()));
+
         return items.stream()
-                .map(item -> enrichWithBookings(ItemMapper.toItemDto(item),
-                        byItem.getOrDefault(item.getId(), List.of()), now))
+                .map(item -> {
+                    ItemDto dto = ItemMapper.toItemDto(item);
+                    enrichWithBookings(dto,
+                            bookingsByItem.getOrDefault(item.getId(), List.of()), now);
+                    dto.setComments(
+                            commentsByItem.getOrDefault(item.getId(), List.of()).stream()
+                                    .map(CommentMapper::toCommentDto)
+                                    .collect(Collectors.toList()));
+                    return dto;
+                })
                 .collect(Collectors.toList());
     }
 
-    private ItemDto enrichWithBookings(ItemDto dto, List<Booking> bookings, LocalDateTime now) {
+    private void enrichWithBookings(ItemDto dto, List<Booking> bookings, LocalDateTime now) {
         Booking last = bookings.stream()
                 .filter(b -> b.getEnd().isBefore(now))
                 .max(Comparator.comparing(Booking::getEnd))
@@ -60,7 +82,6 @@ public class ItemServiceImpl implements ItemService {
 
         dto.setLastBooking(toShort(last));
         dto.setNextBooking(toShort(next));
-        return dto;
     }
 
     private BookingShortDto toShort(Booking b) {
@@ -68,6 +89,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional
     public ItemDto create(Long ownerId, NewItemDto dto) {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new NotFoundException("Пользователь c ID: " + ownerId + " не найден"));
@@ -79,6 +101,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional
     public ItemDto update(Long ownerId, Long itemId, UpdateItemDto dto) {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new NotFoundException("Вещь с ID: " + itemId + " не найдена"));
@@ -108,7 +131,8 @@ public class ItemServiceImpl implements ItemService {
         ItemDto dto = ItemMapper.toItemDto(item);
 
         // комментарии видны всем
-        dto.setComments(commentRepository.findAllByItemIdOrderByCreatedAsc(itemId).stream()
+        dto.setComments(commentRepository
+                .findAllByItemIdsWithAuthors(List.of(itemId)).stream()
                 .map(CommentMapper::toCommentDto)
                 .collect(Collectors.toList()));
 
@@ -133,6 +157,8 @@ public class ItemServiceImpl implements ItemService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    @Transactional
     public CommentDto addComment(Long userId, Long itemId, NewCommentDto dto) {
         User author = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Пользователь c ID: " + userId + " не найден"));
@@ -140,9 +166,9 @@ public class ItemServiceImpl implements ItemService {
                 .orElseThrow(() -> new NotFoundException("Вещь с ID: " + itemId + " не найдена"));
 
         // пользователь должен был брать вещь в аренду, и аренда уже завершена
-        boolean hasPastBooking = bookingRepository.existsByBookerIdAndItemIdAndEndBefore(
-                userId, itemId, LocalDateTime.now());
-        if (!hasPastBooking) {
+        boolean hasCompletedApprovedBooking = bookingRepository.existsCompletedBooking(
+                userId, itemId, BookingStatus.APPROVED, LocalDateTime.now());
+        if (!hasCompletedApprovedBooking) {
             throw new BadRequestException("Комментарий можно оставить только после завершённой аренды");
         }
 

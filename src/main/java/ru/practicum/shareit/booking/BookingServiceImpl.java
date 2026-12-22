@@ -59,7 +59,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingDto approveBooking(Long ownerId, Long bookingId, Boolean approved) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithDetails(bookingId)
                 .orElseThrow(() -> new NotFoundException("Бронирование с ID: " + bookingId + " не найдено"));
 
         if (!booking.getItem().getOwner().getId().equals(ownerId)) {
@@ -79,12 +79,11 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public BookingDto getBookingById(Long userId, Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithDetails(bookingId)
                 .orElseThrow(() -> new NotFoundException("Бронирование с ID: " + bookingId + " не найдено"));
 
         if (!booking.getBooker().getId().equals(userId)
                 && !booking.getItem().getOwner().getId().equals(userId)) {
-            // не «светим» существование чужого бронирования
             throw new NotFoundException("Бронирование с ID: " + bookingId + " не найдено");
         }
 
@@ -96,7 +95,7 @@ public class BookingServiceImpl implements BookingService {
         userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Пользователь c ID: " + userId + " не найден"));
 
-        List<Booking> bookings = bookingRepository.findAllByBookerIdOrderByStartDesc(userId);
+        List<Booking> bookings = bookingRepository.findAllByBookerIdWithDetails(userId);
         return filterByState(bookings, state).stream()
                 .map(BookingMapper::toBookingDto)
                 .collect(Collectors.toList());
@@ -107,7 +106,7 @@ public class BookingServiceImpl implements BookingService {
         userRepository.findById(ownerId)
                 .orElseThrow(() -> new NotFoundException("Пользователь c ID: " + ownerId + " не найден"));
 
-        List<Booking> bookings = bookingRepository.findAllByItemOwnerIdOrderByStartDesc(ownerId);
+        List<Booking> bookings = bookingRepository.findAllByOwnerIdWithDetails(ownerId);
         return filterByState(bookings, state).stream()
                 .map(BookingMapper::toBookingDto)
                 .collect(Collectors.toList());
