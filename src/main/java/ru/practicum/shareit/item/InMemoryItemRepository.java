@@ -1,4 +1,4 @@
-package ru.practicum.shareit.item;
+/*package ru.practicum.shareit.item;
 
 import org.springframework.stereotype.Repository;
 import ru.practicum.shareit.item.model.Item;
@@ -45,4 +45,4 @@ public class InMemoryItemRepository implements ItemRepository {
                         || item.getDescription().toLowerCase().contains(lower))
                 .collect(Collectors.toList());
     }
-}
+}*/

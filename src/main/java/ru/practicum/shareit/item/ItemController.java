@@ -4,8 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import ru.practicum.shareit.item.dto.ItemDto;
-import ru.practicum.shareit.item.dto.UpdateItemDto;
+import ru.practicum.shareit.item.dto.*;
 
 import java.util.List;
 
@@ -21,7 +20,7 @@ public class ItemController {
     @ResponseStatus(HttpStatus.CREATED)
     public ItemDto create(
             @RequestHeader(USER_ID_HEADER) Long userId,
-            @Valid @RequestBody UpdateItemDto dto
+            @Valid @RequestBody NewItemDto dto
     ) {
         return itemService.create(userId, dto);
     }
@@ -30,14 +29,15 @@ public class ItemController {
     public ItemDto update(
             @RequestHeader(USER_ID_HEADER) Long userId,
             @PathVariable Long itemId,
-            @RequestBody UpdateItemDto dto
+            @Valid @RequestBody UpdateItemDto dto
     ) {
         return itemService.update(userId, itemId, dto);
     }
 
     @GetMapping("/{itemId}")
-    public ItemDto getById(@PathVariable Long itemId) {
-        return itemService.getById(itemId);
+    public ItemDto getById(@RequestHeader(USER_ID_HEADER) Long userId,
+                           @PathVariable Long itemId) {
+        return itemService.getById(itemId, userId);
     }
 
     @GetMapping
@@ -48,5 +48,14 @@ public class ItemController {
     @GetMapping("/search")
     public List<ItemDto> search(@RequestParam String text) {
         return itemService.search(text);
+    }
+
+    @PostMapping("/{itemId}/comment")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CommentDto addComment(
+            @RequestHeader(USER_ID_HEADER) Long userId,
+            @PathVariable Long itemId,
+            @Valid @RequestBody NewCommentDto dto) {
+        return itemService.addComment(userId, itemId, dto);
     }
 }
